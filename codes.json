@@ -1,9 +1,18 @@
 {
-  "KAUGUMMI": [
-    { "name": "Willkommen (Text)", "file": "willkommen.txt" },
-    { "name": "Demo Sound", "file": "demo-sound.wav" }
+  "a38a7939e167fa2da046ba2b38fee2e4aced2b13e71b734f5eaaef334ab685e0": [
+    {
+      "name": "Willkommen (Text)",
+      "url": "dateien/willkommen.txt"
+    },
+    {
+      "name": "Demo Sound",
+      "url": "dateien/demo-sound.wav"
+    }
   ],
-  "BONUS2026": [
-    { "name": "Bonus Info", "file": "bonus-info.txt" }
+  "90daa752c5423176e0f7cdcfd3f6bf51242d4547d4e88e6d173fd58cd5574832": [
+    {
+      "name": "Bonus Info",
+      "url": "dateien/bonus-info.txt"
+    }
   ]
 }
