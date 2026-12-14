@@ -1,0 +1,9 @@
+{
+  "KAUGUMMI": [
+    { "name": "Willkommen (Text)", "file": "willkommen.txt" },
+    { "name": "Demo Sound", "file": "demo-sound.wav" }
+  ],
+  "BONUS2026": [
+    { "name": "Bonus Info", "file": "bonus-info.txt" }
+  ]
+}

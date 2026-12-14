@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaugummiautomat</title>
+<style>
+  :root { --red:#e8404a; --red-dark:#b82a35; --cream:#fff4d6; --ink:#2b1b3d; --yellow:#ffd23f; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 20% 20%, #ffe28a 0 8%, transparent 8.5%),
+      radial-gradient(circle at 85% 30%, #9be7ff 0 6%, transparent 6.5%),
+      radial-gradient(circle at 70% 85%, #ffb3d1 0 9%, transparent 9.5%),
+      radial-gradient(circle at 10% 80%, #b8f2c0 0 7%, transparent 7.5%),
+      #fff0c2;
+    overflow-x:hidden;
+  }
+  h1 { margin:18px 12px 0; font-size:clamp(26px,5vw,40px); text-align:center; letter-spacing:1px; }
+  .sub { margin:4px 12px 14px; text-align:center; font-size:15px; opacity:.8; }
+
+  .machine { width:min(400px, 94vw); position:relative; }
+  .globe-wrap { position:relative; width:100%; aspect-ratio:1; }
+  .globe {
+    position:absolute; inset:0; border-radius:50%; overflow:hidden;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(200,235,255,.35) 45%, rgba(150,200,240,.3));
+    border:6px solid #fff; box-shadow: inset 0 0 40px rgba(120,180,230,.5), 0 8px 0 rgba(0,0,0,.12);
+  }
+  .globe::after { /* Glanz */
+    content:""; position:absolute; left:14%; top:9%; width:34%; height:20%; border-radius:50%;
+    background:linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,0)); transform:rotate(-30deg); pointer-events:none;
+  }
+  .ball {
+    position:absolute; left:0; top:0; border-radius:50%; border:0; padding:0; cursor:pointer;
+    box-shadow: inset -5px -6px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45), 0 2px 0 rgba(0,0,0,.15);
+    will-change: transform; z-index:2;
+  }
+  .ball:hover, .ball:focus-visible { filter:brightness(1.12); outline:3px solid var(--ink); outline-offset:1px; }
+  .ball::after { content:""; position:absolute; left:22%; top:16%; width:28%; height:20%; border-radius:50%; background:rgba(255,255,255,.7); }
+
+  .cap { width:46%; height:26px; margin:-6px auto 0; background:var(--red-dark); border-radius:0 0 18px 18px; position:relative; z-index:1; }
+  .body {
+    margin-top:-14px; background:var(--red); border-radius:28px 28px 20px 20px; padding:22px 20px 18px;
+    border:4px solid var(--red-dark); box-shadow: 0 10px 0 rgba(0,0,0,.18); position:relative;
+  }
+  .row { display:flex; gap:16px; align-items:stretch; }
+  .coin-panel {
+    flex:1; min-width:0; background:var(--cream); border-radius:16px; padding:12px; border:3px solid var(--ink);
+  }
+  .coin-panel label { display:block; font-weight:800; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+  .slot-form { display:flex; gap:8px; }
+  .slot-form input { width:100%;
+    flex:1; min-width:0; font:inherit; font-weight:800; letter-spacing:2px; text-transform:uppercase; text-align:center; font-size:15px;
+    padding:10px 6px; border-radius:10px; border:3px solid var(--ink); background:#fff;
+  }
+  .slot-form button { padding:10px 10px; font-size:13px; }
+  .slot-form button, .btn {
+    font:inherit; font-weight:800; padding:10px 14px; border-radius:10px; border:3px solid var(--ink);
+    background:var(--yellow); color:var(--ink); cursor:pointer; box-shadow:0 4px 0 var(--ink);
+  }
+  .slot-form button:active, .btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+  .slot-line { height:10px; margin:10px auto 0; width:70%; background:var(--ink); border-radius:6px; box-shadow: inset 0 3px 0 rgba(255,255,255,.2); position:relative; }
+  .msg { min-height:20px; margin-top:8px; font-size:14px; font-weight:700; }
+  .msg.err { color:#b3001b; }
+
+  .crank {
+    width:76px; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:none; border:0; cursor:pointer; font:inherit; color:#fff; font-weight:800; font-size:12px; letter-spacing:1px;
+  }
+  .crank .knob {
+    width:62px; height:62px; border-radius:50%; background:var(--yellow); border:4px solid var(--ink);
+    position:relative; transition:transform .6s cubic-bezier(.3,1.4,.5,1);
+  }
+  .crank .knob::before { content:""; position:absolute; left:50%; top:8px; width:8px; height:26px; margin-left:-4px; background:var(--ink); border-radius:4px; }
+  .crank.spin .knob { transform:rotate(360deg); }
+
+  .chute {
+    margin:18px auto 0; width:62%; height:92px; background:#3a2550; border-radius:16px 16px 10px 10px;
+    border:4px solid var(--ink); position:relative; overflow:hidden; box-shadow: inset 0 8px 0 rgba(0,0,0,.35);
+  }
+  .chute .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#d9c9f0; font-size:12px; letter-spacing:1px; text-transform:uppercase; }
+  .prize {
+    position:absolute; left:50%; bottom:6px; width:64px; height:64px; margin-left:-32px; border-radius:50%; border:0; cursor:pointer;
+    background: radial-gradient(circle at 35% 30%, #fff6b0, #ffd23f 45%, #e0a100);
+    box-shadow: inset -6px -7px 0 rgba(0,0,0,.18), 0 0 18px 4px rgba(255,214,70,.8);
+    animation: drop .9s cubic-bezier(.3,.1,.6,1) both, pulse 1.4s .9s ease-in-out infinite;
+    font-size:26px; display:none; z-index:3;
+  }
+  .prize.show { display:block; }
+  @keyframes drop { 0%{ transform:translateY(-170px); } 55%{ transform:translateY(0); } 70%{ transform:translateY(-22px); } 85%{ transform:translateY(0); } 93%{ transform:translateY(-6px);} 100%{ transform:translateY(0); } }
+  @keyframes pulse { 50% { transform:scale(1.08); } }
+
+  .legs { display:flex; justify-content:space-between; width:80%; margin:0 auto; }
+  .legs span { width:34px; height:20px; background:var(--red-dark); border-radius:0 0 10px 10px; }
+  .foot { margin:22px 12px 30px; font-size:13px; opacity:.7; text-align:center; }
+
+  dialog {
+    border:4px solid var(--ink); border-radius:22px; padding:0; width:min(420px, 92vw); background:var(--cream); color:var(--ink);
+    box-shadow:0 12px 0 rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background:rgba(43,27,61,.55); }
+  dialog[open] { animation: pop .35s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .d-head { padding:18px 20px 12px; color:#fff; }
+  .d-head h2 { margin:0; font-size:24px; }
+  .d-head .tag { display:inline-block; margin-top:6px; background:rgba(255,255,255,.25); padding:3px 10px; border-radius:20px; font-size:13px; font-weight:700; }
+  .d-body { padding:16px 20px 6px; line-height:1.5; }
+  .d-body dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:12px 0 0; font-size:14px; }
+  .d-body dt { font-weight:800; }
+  .d-body dd { margin:0; }
+  .d-foot { padding:12px 20px 18px; text-align:right; }
+  .files { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:10px; }
+  .files a { display:block; text-decoration:none; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:12px; padding:10px 14px; font-weight:800; }
+  .files a:hover { background:var(--yellow); }
+  @media (prefers-reduced-motion: reduce) { dialog[open], .prize { animation:none; } }
+</style>
+</head>
+<body>
+  <h1>Kaugummiautomat</h1>
+  <p class="sub">Klick eine Kugel für Bandinfos. Mit dem richtigen Code fällt eine goldene Kugel mit Dateien raus.</p>
+
+  <main class="machine">
+    <div class="globe-wrap"><div class="globe" id="globe" aria-label="Glaskugel voller Kapseln"></div></div>
+    <div class="cap"></div>
+    <section class="body">
+      <div class="row">
+        <div class="coin-panel">
+          <form class="slot-form" id="codeForm" autocomplete="off">
+            <label for="code" style="display:none">Code</label>
+            <input id="code" name="code" placeholder="CODE" maxlength="40" aria-label="Code einwerfen">
+            <button type="submit">Einwerfen</button>
+          </form>
+          <div class="slot-line" aria-hidden="true"></div>
+          <div class="msg" id="msg" role="status" aria-live="polite">Hier statt Münzen den Code einwerfen</div>
+        </div>
+        <button class="crank" id="crank" type="button" aria-label="Kurbel drehen, Kugeln durchmischen">
+          <span class="knob"></span><span>KURBEL</span>
+        </button>
+      </div>
+      <div class="chute" id="chute">
+        <div class="hint" id="hint">Ausgabe</div>
+        <button class="prize" id="prize" type="button" aria-label="Goldene Kugel öffnen">🎁</button>
+      </div>
+    </section>
+    <div class="legs"><span></span><span></span></div>
+  </main>
+  <p class="foot">Tipp: Die Kurbel wirbelt alle Kugeln durcheinander.</p>
+
+  <dialog id="bandDlg"><div class="d-head" id="bandHead"><h2 id="bandName"></h2><span class="tag" id="bandGenre"></span></div>
+    <div class="d-body"><p id="bandText"></p><dl id="bandMeta"></dl></div>
+    <div class="d-foot"><button class="btn" data-close>Schließen</button></div></dialog>
+
+  <dialog id="fileDlg"><div class="d-head" style="background:#c98a00"><h2>Geschafft!</h2><span class="tag">Deine Dateien</span></div>
+    <div class="d-body"><p>Die Links sind 10 Minuten gültig.</p><ul class="files" id="fileList"></ul></div>
+    <div class="d-foot"><button class="btn" data-close>Schließen</button></div></dialog>
+
+<script>
+(function () {
+  const COLORS = ['#ff5d73','#ffb627','#3ec7c2','#7a6cf0','#5bd35b','#ff8fc7','#4aa3ff','#ff7a3d','#c06cf0','#f2e23a'];
+  const globe = document.getElementById('globe');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let bands = [], balls = [], W = 0, R = 0;
+
+  fetch('bands.json').then(r => r.json()).then(d => { bands = d; init(); });
+
+  function init() {
+    W = globe.clientWidth; R = W / 2;
+    const count = bands.length;
+    const rad = Math.max(14, Math.min(24, W / 17));
+    bands.forEach((b, i) => {
+      const el = document.createElement('button');
+      el.className = 'ball'; el.type = 'button';
+      el.style.width = el.style.height = rad * 2 + 'px';
+      el.style.background = COLORS[i % COLORS.length];
+      el.setAttribute('aria-label', 'Kugel: ' + b.name);
+      el.addEventListener('click', () => openBand(i, el));
+      globe.appendChild(el);
+      // Startposition: im unteren Teil des Globus verteilt
+      const a = Math.random() * Math.PI * 2, d = Math.random() * (R - rad - 8) * .9;
+      balls.push({ el, r: rad, x: R + Math.cos(a) * d, y: R * 0.9 + Math.sin(a) * d * .6, vx: (Math.random() - .5) * 2, vy: Math.random() * 2 });
+    });
+    if (!reduce) requestAnimationFrame(tick); else settle();
+  }
+
+  function step() {
+    const g = 0.28, damp = 0.995, bounce = 0.5;
+    for (const b of balls) {
+      b.vy += g; b.vx *= damp; b.vy *= damp;
+      b.x += b.vx; b.y += b.vy;
+      const dx = b.x - R, dy = b.y - R, dist = Math.hypot(dx, dy), max = R - b.r - 5;
+      if (dist > max) {
+        const nx = dx / dist, ny = dy / dist;
+        b.x = R + nx * max; b.y = R + ny * max;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn > 0) { b.vx -= (1 + bounce) * vn * nx; b.vy -= (1 + bounce) * vn * ny; }
+        b.vx *= 0.97;
+      }
+    }
+    for (let k = 0; k < 2; k++)
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], c = balls[j];
+        let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || .01, min = a.r + c.r;
+        if (d < min) {
+          const nx = dx / d, ny = dy / d, push = (min - d) / 2;
+          a.x -= nx * push; a.y -= ny * push; c.x += nx * push; c.y += ny * push;
+          const rv = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+          if (rv < 0) { const imp = -rv * 0.6; a.vx -= nx * imp; a.vy -= ny * imp; c.vx += nx * imp; c.vy += ny * imp; }
+        }
+      }
+  }
+  function draw() { for (const b of balls) b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px)`; }
+  function tick() { step(); draw(); requestAnimationFrame(tick); }
+  function settle() { for (let i = 0; i < 400; i++) step(); draw(); }
+
+  function shake() {
+    for (const b of balls) { b.vx += (Math.random() - .5) * 22; b.vy -= 8 + Math.random() * 14; }
+    if (reduce) { for (const b of balls) { b.x = R + (Math.random() - .5) * R; b.y = R + (Math.random() - .5) * R; } settle(); }
+  }
+  const crank = document.getElementById('crank');
+  crank.addEventListener('click', () => { crank.classList.remove('spin'); void crank.offsetWidth; crank.classList.add('spin'); shake(); });
+  window.addEventListener('resize', () => { const nw = globe.clientWidth; if (!nw || !balls.length) return; const s = nw / W; W = nw; R = W / 2; balls.forEach(b => { b.x *= s; b.y *= s; b.r *= s; b.el.style.width = b.el.style.height = b.r * 2 + 'px'; }); });
+
+  // Band Dialog
+  const bandDlg = document.getElementById('bandDlg');
+  function openBand(i, el) {
+    const b = bands[i];
+    document.getElementById('bandHead').style.background = COLORS[i % COLORS.length];
+    document.getElementById('bandName').textContent = b.name;
+    document.getElementById('bandGenre').textContent = b.genre;
+    document.getElementById('bandText').textContent = b.text;
+    const meta = document.getElementById('bandMeta'); meta.textContent = '';
+    [['Stadt', b.ort], ['Gegründet', b.gegruendet], ['Hörtipp', b.hoertipp]].forEach(([k, v]) => {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = k; dd.textContent = v; meta.append(dt, dd);
+    });
+    bandDlg.showModal();
+  }
+
+  // Code einwerfen
+  const form = document.getElementById('codeForm'), input = document.getElementById('code'),
+        msg = document.getElementById('msg'), prize = document.getElementById('prize'),
+        hint = document.getElementById('hint'), fileDlg = document.getElementById('fileDlg'),
+        fileList = document.getElementById('fileList');
+  let pendingFiles = [];
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = input.value.trim();
+    if (!code) { setMsg('Bitte erst einen Code eingeben.', true); return; }
+    setMsg('Prüfe Code ...');
+    try {
+      const r = await fetch('/api/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const data = await r.json();
+      if (!data.ok) { setMsg(data.error || 'Das hat nicht geklappt.', true); shake(); return; }
+      pendingFiles = data.files; input.value = '';
+      setMsg('Klonk! Die goldene Kugel ist unten im Ausgabefach.');
+      hint.style.display = 'none'; prize.classList.remove('show'); void prize.offsetWidth; prize.classList.add('show');
+      shake();
+    } catch (err) { setMsg('Server nicht erreichbar.', true); }
+  });
+  function setMsg(t, err) { msg.textContent = t; msg.className = 'msg' + (err ? ' err' : ''); }
+
+  prize.addEventListener('click', () => {
+    fileList.textContent = '';
+    pendingFiles.forEach(f => { const li = document.createElement('li'), a = document.createElement('a'); a.href = f.url; a.textContent = '⬇ ' + f.name; li.append(a); fileList.append(li); });
+    fileDlg.showModal();
+  });
+
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d || e.target.hasAttribute('data-close')) d.close(); });
+  });
+})();
+</script>
+</body>
+</html>
